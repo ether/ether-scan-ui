@@ -3,7 +3,7 @@ import {Instance, PluginData} from "@/types/InstancesResponse.ts";
 
 export const isOldVersion = (version: string) => {
     const replacedVersion = version.replaceAll(".", "");
-    return replacedVersion < "240";
+    return replacedVersion < "330";
 };
 
 export const getName = (instance: Instance): string => {
