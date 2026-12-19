@@ -1,16 +1,50 @@
 import {ReactNode} from "react";
 import {Instance, PluginData} from "@/types/InstancesResponse.ts";
 
-export const isOldVersion = (version: string) => {
-    const replacedVersion = version.replaceAll(".", "");
-    return replacedVersion < "330";
+// Version that instances must at least run to not be considered old
+const MINIMUM_VERSION = [3, 3, 0];
+
+/**
+ * Compares a version string (major.minor.patch) numerically against {@link MINIMUM_VERSION}.
+ */
+export const isOldVersion = (version: string): boolean => {
+    const parts = version.split(".").map((part) => parseInt(part, 10));
+
+    for (let i = 0; i < MINIMUM_VERSION.length; i++) {
+        const current = Number.isNaN(parts[i]) ? 0 : parts[i];
+        if (current !== MINIMUM_VERSION[i]) return current < MINIMUM_VERSION[i];
+    }
+
+    return false;
+};
+
+// An instance whose scan_time is older than this many days is considered stale
+const STALE_SCAN_AFTER_DAYS = 14;
+
+/**
+ * Returns true if the given scan time is missing/unparseable or older than {@link STALE_SCAN_AFTER_DAYS} days.
+ */
+export const isScanStale = (scanTime: string): boolean => {
+    const timestamp = Date.parse(scanTime);
+    if (Number.isNaN(timestamp)) return false;
+
+    return Date.now() - timestamp > STALE_SCAN_AFTER_DAYS * 24 * 60 * 60 * 1000;
+};
+
+/**
+ * Decodes HTML entities (e.g. "&#39;") in a plain-text string without ever rendering HTML:
+ * the string is parsed as text and only the resulting text content is returned.
+ */
+const decodeHtmlEntities = (text: string): string => {
+    const decoded = new DOMParser().parseFromString(text, "text/html").documentElement.textContent;
+    return decoded === null ? text : decoded;
 };
 
 export const getName = (instance: Instance): string => {
     const domain = instance.name.replace(/^https?:\/\//i, "")
 
     if (instance.scan.title) {
-        return instance.scan.title + ' [' + domain + ']';
+        return decodeHtmlEntities(instance.scan.title) + ' [' + domain + ']';
     }
 
     return domain;
