@@ -1,5 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+// Sets up i18next (and keeps <html lang> in sync) before anything is rendered.
+import './localization/i18n.ts'
 import App from './App.tsx'
 import './index.css'
 import {createBrowserRouter, createRoutesFromElements, Route} from "react-router";

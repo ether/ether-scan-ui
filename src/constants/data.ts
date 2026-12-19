@@ -1,22 +1,26 @@
 import {NavItem} from "@/components/dashboard-nav.tsx";
 
+// `title` holds an i18n key; it is translated where the navigation is rendered (see DashboardNav),
+// so the labels follow the language the user picked.
+
+
 export const navItems: NavItem[] = [
     {
-        title: "Home",
+        title: "scanner.nav.home",
         href: "/",
         icon: "home",
-        label: "Home",
+        label: "scanner.nav.home",
     },
     {
-        title: "Statistics",
+        title: "scanner.nav.statistics",
         href: "/statistics",
         icon: "statistics",
-        label: "Statistics",
+        label: "scanner.nav.statistics",
     },
     {
-        title: "Instances",
+        title: "scanner.nav.instances",
         href: "/instances",
         icon: "instances",
-        label: "instances",
+        label: "scanner.nav.instances",
     }
 ]

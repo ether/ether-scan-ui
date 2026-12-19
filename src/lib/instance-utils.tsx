@@ -1,5 +1,6 @@
 import {ReactNode} from "react";
 import {Instance, PluginData} from "@/types/InstancesResponse.ts";
+import i18n from "@/localization/i18n";
 
 // Version that instances must at least run to not be considered old
 const MINIMUM_VERSION = [3, 3, 0];
@@ -35,7 +36,7 @@ export const isScanStale = (scanTime: string): boolean => {
  * Decodes HTML entities (e.g. "&#39;") in a plain-text string without ever rendering HTML:
  * the string is parsed as text and only the resulting text content is returned.
  */
-const decodeHtmlEntities = (text: string): string => {
+export const decodeHtmlEntities = (text: string): string => {
     const decoded = new DOMParser().parseFromString(text, "text/html").documentElement.textContent;
     return decoded === null ? text : decoded;
 };
@@ -57,15 +58,15 @@ export const getDbFailures = (instance: Instance) => {
 
 export const renderPluginInfo = (plugin: PluginData): ReactNode => {
     if (plugin.deleted) {
-        return <span className="text-red-700">{plugin.name} was deleted</span>
+        return <span className="text-red-700">{i18n.t("scanner.plugin.deleted", {name: plugin.name})}</span>
     }
 
     if (plugin.old) {
-        return <span className="text-red-700">{plugin.name} is deprecated</span>
+        return <span className="text-red-700">{i18n.t("scanner.plugin.deprecated", {name: plugin.name})}</span>
     }
 
     if (plugin.old === null) {
-        return <span className="text-yellow-700">{plugin.name} is unknown</span>
+        return <span className="text-yellow-700">{i18n.t("scanner.plugin.unknown", {name: plugin.name})}</span>
     }
 
     if (plugin.version === null) {
@@ -75,7 +76,7 @@ export const renderPluginInfo = (plugin: PluginData): ReactNode => {
     if (plugin.update_available) {
         return (
             <span className="text-red-700">
-                {plugin.name} (Update available: {plugin.version} {"=>"} {plugin.latest_version})
+                {i18n.t("scanner.plugin.updateAvailable", {name: plugin.name, version: plugin.version, latestVersion: plugin.latest_version})}
             </span>
         );
     }

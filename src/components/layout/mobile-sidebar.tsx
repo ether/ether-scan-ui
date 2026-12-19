@@ -4,11 +4,13 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { navItems } from "@/constants/data";
 import { MenuIcon } from "lucide-react";
 import { useState } from "react";
+import {useTranslation} from "react-i18next";
 
 
 
 export const MobileSidebar = ()=> {
     const [open, setOpen] = useState(false);
+    const {t} = useTranslation();
 
     return (
         <>
@@ -20,7 +22,7 @@ export const MobileSidebar = ()=> {
                     <div className="space-y-4 py-4">
                         <div className="px-3 py-2">
                             <h2 className="mb-2 px-4 text-lg font-semibold tracking-tight">
-                                Overview
+                                {t("scanner.nav.overview")}
                             </h2>
                             <div className="space-y-1">
                                 <DashboardNav items={navItems} setOpen={setOpen} />

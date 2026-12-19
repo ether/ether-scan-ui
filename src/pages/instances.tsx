@@ -26,28 +26,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {getName, isOldVersion, isScanStale} from "@/lib/instance-utils.tsx";
 import {InstanceDetails} from "@/components/instances/instance-details.tsx";
-
-// All user-facing strings of this page live here so they can be moved to an i18n system later.
-const STRINGS = {
-    detailsHint: "If you want to see the scan result of a specific instance, click on the Details button.",
-    legendHeading: "Legend",
-    legendCurrentVersion: "Runs a current Etherpad version",
-    legendOldVersion: "Runs an older version (older than 3.3.0)",
-    legendNotPublic: "The instance is not public",
-    legendStaleScan: "Not scanned for over 14 days",
-    lastScannedColumn: "Last scanned",
-    healthColumn: "Health",
-    nameColumn: "Name",
-    actionsColumn: "Actions",
-    details: "Details",
-    openWebsite: "Open the website of this instance",
-} as const;
+import {Trans, useTranslation} from "react-i18next";
+import {formatDate} from "@/localization/i18n";
 
 /**
- * Formats a timestamp for display: browser locale, unambiguous (e.g. "Mar 5, 2024").
+ * Formats a scan timestamp for display: unambiguous and in the language the user selected
+ * (e.g. "Mar 5, 2024").
  */
-const formatDate = (timestamp: string): string =>
-    new Date(timestamp).toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"});
+const SCAN_DATE_OPTIONS: Intl.DateTimeFormatOptions = {year: "numeric", month: "short", day: "numeric"};
+
+/** Same as {@link SCAN_DATE_OPTIONS} plus the time, used where the exact scan moment matters. */
+const SCAN_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {...SCAN_DATE_OPTIONS, hour: "2-digit", minute: "2-digit"};
 
 /**
  * A status icon with a tooltip and a visually hidden accessible name.
@@ -85,6 +74,7 @@ export const Instances = () => {
     const [dialogOpen, setDialogOpen] = useState(false)
     const [instance, setInstance] = useState<Instance>()
     const {toast} = useToast()
+    const {t} = useTranslation()
 
     useEffect(() => {
         const fetchInstances = async () => {
@@ -107,15 +97,17 @@ export const Instances = () => {
     if (!filteredInstances) return <LoadingSpinner/>
 
     return (
-        <div className="flex flex-col h-screen"><h1 className="text-4xl font-bold mb-5">Scanned instances</h1>
+        <div className="flex flex-col h-screen"><h1 className="text-4xl font-bold mb-5">{t("scanner.instances.title")}</h1>
             <p>
-                This is an overview of all scanned Etherpad instances. You can start a new scan by entering the URL of
-                the instance and clicking on the <code className="border border-gray-400 bg-accent">Start scan</code> button.
+                <Trans
+                    i18nKey="scanner.instances.intro"
+                    components={{startScan: <code className="border border-gray-400 bg-accent">{t("scanner.instances.startScan")}</code>}}
+                />
                 <br/>
-                {STRINGS.detailsHint}
+                {t("scanner.instances.detailsHint")}
             </p>
             <div className="flex flex-row mb-5 gap-5">
-                <Input type="text" placeholder="Enter your Etherpad url"
+                <Input type="text" placeholder={t("scanner.instances.filter.placeholder")}
                        className=" border border-gray-400 rounded-md px-2 py-1 focus:outline-none focus:border-blue-400"
                        onChange={(e) => {
                            setFilter(e.target.value);
@@ -128,7 +120,7 @@ export const Instances = () => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="">
                         <DropdownMenuItem key={"Reset"} onClick={() => setFilteredVersion("")}>
-                            Reset
+                            {t("scanner.instances.filter.reset")}
                         </DropdownMenuItem>
                         {
                             filterableVersions?.map((version) => {
@@ -143,32 +135,32 @@ export const Instances = () => {
                 </DropdownMenu>
             </div>
             <div className="md:m-5 mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                <span className="font-semibold">{STRINGS.legendHeading}:</span>
+                <span className="font-semibold">{t("scanner.instances.legend.heading")}:</span>
                 <span className="inline-flex items-center gap-1">
                     <Check className="h-4 w-4" aria-hidden="true"/>
-                    {STRINGS.legendCurrentVersion}
+                    {t("scanner.instances.legend.currentVersion")}
                 </span>
                 <span className="inline-flex items-center gap-1">
                     <AlertTriangle className="h-4 w-4 text-yellow-400" aria-hidden="true"/>
-                    {STRINGS.legendOldVersion}
+                    {t("scanner.instances.legend.oldVersion")}
                 </span>
                 <span className="inline-flex items-center gap-1">
                     <Lock className="h-4 w-4 text-red-700" aria-hidden="true"/>
-                    {STRINGS.legendNotPublic}
+                    {t("scanner.instances.legend.notPublic")}
                 </span>
                 <span className="inline-flex items-center gap-1">
                     <Clock className="h-4 w-4 text-orange-600" aria-hidden="true"/>
-                    {STRINGS.legendStaleScan}
+                    {t("scanner.instances.legend.staleScan")}
                 </span>
             </div>
             <ScrollArea className="md:m-5 flex flex-col h-[70vh]">
                 <table className="w-full table-fixed md:table-auto">
                     <thead>
                     <tr>
-                        <th className="w-16 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.healthColumn}</th>
-                        <th className="md:w-full px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.nameColumn}</th>
-                        <th className="hidden md:table-cell px-4 py-2 whitespace-nowrap">{STRINGS.lastScannedColumn}</th>
-                        <th className="w-20 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.actionsColumn}</th>
+                        <th className="w-16 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.health")}</th>
+                        <th className="md:w-full px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.name")}</th>
+                        <th className="hidden md:table-cell px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.lastScanned")}</th>
+                        <th className="w-20 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.actions")}</th>
                     </tr>
                     </thead>
                     {filteredInstances.length > 0 ? <tbody className="">
@@ -181,29 +173,29 @@ export const Instances = () => {
                                     <div className={"flex flex-wrap items-center justify-center gap-2"}>
                                         {isOldVersion(instance.scan.version)
                                             ? <StatusIcon icon={<AlertTriangle className="h-4 w-4 text-yellow-400"/>}
-                                                           label={STRINGS.legendOldVersion}/>
+                                                           label={t("scanner.instances.legend.oldVersion")}/>
                                             : <StatusIcon icon={<Check className="h-4 w-4"/>}
-                                                           label={STRINGS.legendCurrentVersion}/>}
+                                                           label={t("scanner.instances.legend.currentVersion")}/>}
                                         {instance.scan.is_public === false &&
                                             <StatusIcon icon={<Lock className="h-4 w-4 text-red-700"/>}
-                                                         label={STRINGS.legendNotPublic}/>}
+                                                         label={t("scanner.instances.legend.notPublic")}/>}
                                         {isScanStale(instance.scan.scan_time) &&
                                             <StatusIcon icon={<Clock className="h-4 w-4 text-orange-600"/>}
-                                                         label={STRINGS.legendStaleScan}/>}
+                                                         label={t("scanner.instances.legend.staleScan")}/>}
                                     </div>
                                 </td>
                                 <td className="border px-2 md:px-4 py-2 min-w-0 [overflow-wrap:anywhere]">
                                     <a href={instance.name} target="_blank" rel="noopener noreferrer"
-                                       title={STRINGS.openWebsite}
+                                       title={t("scanner.instances.openWebsite")}
                                        className="text-blue-600 underline hover:text-blue-800">
                                         {getName(instance)}
                                     </a>
                                     <div className="mt-1 text-xs text-muted-foreground md:hidden">
-                                        {formatDate(instance.scan.scan_time)}
+                                        {formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}
                                     </div>
                                 </td>
                                 <td className="hidden md:table-cell border px-4 py-2 whitespace-nowrap">
-                                    <span>{formatDate(instance.scan.scan_time)}</span>
+                                    <span>{formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}</span>
                                 </td>
                                 <td className="border px-2 md:px-4 py-2 text-etherpad">
                                     <Button variant="ghost" size="sm" className="gap-2"
@@ -212,7 +204,7 @@ export const Instances = () => {
                                                 setDialogOpen(true);
                                             }}>
                                         <NotepadText className="h-4 w-4"/>
-                                        <span className="sr-only md:not-sr-only">{STRINGS.details}</span>
+                                        <span className="sr-only md:not-sr-only">{t("scanner.instances.details")}</span>
                                     </Button>
                                 </td>
                             </tr>
@@ -220,7 +212,7 @@ export const Instances = () => {
                     })}
                     </tbody> : <tbody>
                     <tr>
-                        <td className="text-center" colSpan={4}>No instance found for the url. You can request a scan via the button below</td>
+                        <td className="text-center" colSpan={4}>{t("scanner.instances.empty")}</td>
                     </tr>
                     </tbody>}
                 </table>
@@ -228,8 +220,8 @@ export const Instances = () => {
                     {filteredInstances.length == 0 && <Button className="mx-auto" onClick={() => {
                         toast({
                             className: 'bg-green-500',
-                            title: 'Scan started',
-                            description: 'The scan has started, it will take some time to complete'
+                            title: t("scanner.instances.scan.toast.started"),
+                            description: t("scanner.instances.scan.toast.startedDescription")
                         })
 
                         apiPost<Instance>('/scan', {
@@ -250,11 +242,11 @@ export const Instances = () => {
                             .catch((e: ApiError<InstanceResponseError>) => {
                                 toast({
                                     className: 'bg-red-500',
-                                    title: 'Error requesting scan',
-                                    description: e.data?.error ?? 'Unknown error',
+                                    title: t("scanner.instances.scan.toast.error"),
+                                    description: e.data?.error ?? t("scanner.error.unknown"),
                                 })
                             })
-                    }}><PlusIcon/>Start scan</Button>
+                    }}><PlusIcon/>{t("scanner.instances.startScan")}</Button>
                     }
                 </div>
                 <ScrollBar orientation="vertical"/>
@@ -264,19 +256,19 @@ export const Instances = () => {
                     <DialogContent style={{maxHeight: "100%", overflowY: "auto"}}>
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
-                                <span>Scanned on: {new Date(instance?.scan.scan_time!).toLocaleString()}</span>
+                                <span>{instance && t("scanner.instances.dialog.scannedOn", {date: formatDate(instance.scan.scan_time, SCAN_DATE_TIME_OPTIONS)})}</span>
                                 {instance && (
                                     <Link
                                         to={`/instances/${encodeURIComponent(instance.name.replace(/^https?:\/\//i, ""))}`}
                                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                                        title="Open dedicated instance page"
-                                        aria-label="Open dedicated instance page"
+                                        title={t("scanner.instances.dialog.openPage")}
+                                        aria-label={t("scanner.instances.dialog.openPage")}
                                     >
                                         <ExternalLink className="h-4 w-4"/>
                                     </Link>
                                 )}
                             </DialogTitle>
-                            <DialogDescription>Instance: {instance && getName(instance)}</DialogDescription>
+                            <DialogDescription>{t("scanner.instances.dialog.instance", {name: instance ? getName(instance) : ""})}</DialogDescription>
                         </DialogHeader>
                         {instance && <InstanceDetails instance={instance}/>}
                     </DialogContent>
