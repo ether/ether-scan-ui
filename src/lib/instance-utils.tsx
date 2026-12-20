@@ -71,19 +71,56 @@ const STALE_SCAN_AFTER_DAYS = 14;
  */
 export const isScanStale = (scanTime: string): boolean => {
     const timestamp = Date.parse(scanTime);
-    if (Number.isNaN(timestamp)) return false;
+    // Missing or unparseable scan times are treated as stale, we cannot tell when they happened.
+    if (Number.isNaN(timestamp)) return true;
 
     return Date.now() - timestamp > STALE_SCAN_AFTER_DAYS * 24 * 60 * 60 * 1000;
 };
 
-/**
- * Decodes HTML entities (e.g. "&#39;") in a plain-text string without ever rendering HTML:
- * the string is parsed as text and only the resulting text content is returned.
- */
-export const decodeHtmlEntities = (text: string): string => {
-    const decoded = new DOMParser().parseFromString(text, "text/html").documentElement.textContent;
-    return decoded === null ? text : decoded;
+/** Named character references we decode, everything else is left untouched. */
+const NAMED_CHARACTER_REFERENCES: Record<string, string> = {
+    amp: "&",
+    apos: "'",
+    copy: "©",
+    deg: "°",
+    gt: ">",
+    hellip: "…",
+    ldquo: "“",
+    lsquo: "‘",
+    lt: "<",
+    mdash: "—",
+    nbsp: " ",
+    ndash: "–",
+    quot: "\"",
+    rdquo: "”",
+    reg: "®",
+    rsquo: "’",
+    trade: "™",
 };
+
+/** Matches a single HTML character reference: `&amp;`, `&#39;` or `&#x27;`. */
+const CHARACTER_REFERENCE = /&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/g;
+
+/**
+ * Decodes HTML character references (e.g. "&amp;", "&#39;", "&#x27;") in a plain-text string without
+ * interpreting any markup: only references are replaced, so literal tags like "A <b> B" survive. The
+ * result is plain text and must be rendered as such (never via dangerouslySetInnerHTML).
+ */
+export const decodeHtmlEntities = (text: string): string =>
+    text.replace(CHARACTER_REFERENCE, (reference, entity: string) => {
+        if (entity.startsWith("#")) {
+            const isHexadecimal = entity[1] === "x" || entity[1] === "X";
+            const codePoint = parseInt(isHexadecimal ? entity.slice(2) : entity.slice(1), isHexadecimal ? 16 : 10);
+            try {
+                return String.fromCodePoint(codePoint);
+            } catch {
+                // Not a valid Unicode code point, keep the reference as it is.
+                return reference;
+            }
+        }
+
+        return NAMED_CHARACTER_REFERENCES[entity.toLowerCase()] ?? reference;
+    });
 
 export const getName = (instance: Instance): string => {
     const domain = instance.name.replace(/^https?:\/\//i, "")

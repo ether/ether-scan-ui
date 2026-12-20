@@ -26,15 +26,46 @@ export const availableLanguages = (): string[] =>
         .map(languageOfPath)
         .sort();
 
-const loadLocale = async (language: string): Promise<Record<string, string>> => {
-    const path = Object.keys(localeModules)
-        .filter((candidate) => !isDocumentationFile(candidate))
-        .find((candidate) => languageOfPath(candidate) === language);
+/**
+ * Finds the glob key of the locale file of `language`. Translatewiki names its files after lowercase
+ * codes ("pt-br", "zh-hans") while i18next canonicalises to "pt-BR", so the comparison is case
+ * insensitive and keeps the exact code (region included) intact.
+ */
+const findLocalePath = (language: string): string | undefined => {
+    const wanted = language.toLowerCase();
 
+    return Object.keys(localeModules)
+        .filter((candidate) => !isDocumentationFile(candidate))
+        .find((candidate) => languageOfPath(candidate).toLowerCase() === wanted);
+};
+
+/** True when we ship a locale file for exactly this language code. */
+const hasLocaleFile = (language: string): boolean => findLocalePath(language) !== undefined;
+
+const loadLocale = async (language: string): Promise<Record<string, string>> => {
+    const path = findLocalePath(language);
+
+    // A missing file is not an error, the fallback chain simply takes over.
     if (!path) return {};
 
     const module = await localeModules[path]();
     return module.default ?? {};
+};
+
+/**
+ * Fallback chain of a language code: first the base language of a regional variant ("pt-BR" -> "pt"),
+ * but only when we actually ship that file, then English. Keeps i18next from asking for files that do
+ * not exist while still falling back per language instead of straight to English.
+ */
+const fallbackChain = (code?: string): string[] => {
+    const chain: string[] = [];
+    // i18next also asks for the fallbacks before any language is known, then English is all we can do.
+    const baseLanguage = code ? code.split(/[-_]/)[0] : '';
+
+    if (baseLanguage && baseLanguage !== code && hasLocaleFile(baseLanguage)) chain.push(baseLanguage);
+    if (hasLocaleFile('en')) chain.push('en');
+
+    return chain;
 };
 
 /** localStorage key the chosen language is remembered under. */
@@ -59,10 +90,11 @@ const initialization = i18n
     .use(LanguageDetector)
     .use(initReactI18next)
     .init({
-        fallbackLng: 'en',
+        // Exact locale codes are loaded ("pt-BR" reads pt-BR.json), the base language is added as an
+        // explicit fallback where such a file exists.
+        fallbackLng: fallbackChain,
         supportedLngs: availableLanguages(),
-        nonExplicitSupportedLngs: true,
-        load: 'languageOnly',
+        load: 'currentOnly',
         // Our locale files use flat dotted keys ("scanner.instances.title"), so neither the key nor
         // the namespace separator may be interpreted.
         keySeparator: false,

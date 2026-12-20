@@ -27,7 +27,8 @@ const nativeName = (code: string): string => {
 export default function LanguagePicker() {
     const {i18n, t} = useTranslation();
     const languages = availableLanguages();
-    const currentLanguage = i18n.language?.split("-")[0] ?? "en";
+    // The full resolved code ("pt-BR"), so a regional entry is marked active instead of its base language.
+    const currentLanguage = (i18n.resolvedLanguage ?? i18n.language ?? "en").toLowerCase();
 
     return (
         <DropdownMenu>
@@ -45,7 +46,8 @@ export default function LanguagePicker() {
                         className="gap-2"
                     >
                         <span className="w-4">
-                            {currentLanguage === language.split("-")[0] && <CheckIcon className="h-4 w-4"/>}
+                            {/* Locale files are named after lowercase translatewiki codes, compare loosely. */}
+                            {currentLanguage === language.toLowerCase() && <CheckIcon className="h-4 w-4"/>}
                         </span>
                         {nativeName(language)}
                     </DropdownMenuItem>
