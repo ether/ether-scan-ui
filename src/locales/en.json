@@ -28,6 +28,8 @@
   "scanner.instance.notFound": "Instance not found",
   "scanner.instance.scannedOn": "Scanned on: {{date}}",
   "scanner.instance.title": "Instance Details",
+  "scanner.instances.count_one": "Showing {{start}}–{{end}} of {{count}} instance",
+  "scanner.instances.count_other": "Showing {{start}}–{{end}} of {{count}} instances",
   "scanner.instances.details": "Details",
   "scanner.instances.detailsHint": "If you want to see the scan result of a specific instance, click on the Details button.",
   "scanner.instances.dialog.instance": "Instance: {{name}}",

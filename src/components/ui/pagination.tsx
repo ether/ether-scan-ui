@@ -82,7 +82,7 @@ const PaginationPrevious = ({
     {...props}
   >
     <ChevronLeftIcon className="h-4 w-4" />
-    <span>{t("scanner.pagination.previous")}</span>
+    <span className="sr-only md:not-sr-only">{t("scanner.pagination.previous")}</span>
   </PaginationLink>
   )
 }
@@ -101,7 +101,7 @@ const PaginationNext = ({
     className={cn("gap-1 pr-2.5", className)}
     {...props}
   >
-    <span>{t("scanner.pagination.next")}</span>
+    <span className="sr-only md:not-sr-only">{t("scanner.pagination.next")}</span>
     <ChevronRightIcon className="h-4 w-4" />
   </PaginationLink>
   )

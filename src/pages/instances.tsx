@@ -1,7 +1,7 @@
-import {ReactNode, useEffect, useMemo, useState} from "react";
+import {MouseEvent, ReactNode, useEffect, useMemo, useState} from "react";
 import {Instance, InstancesResponse} from "@/types/InstancesResponse.ts";
 import {AlertTriangle, Check, Clock, ExternalLink, Lock, NotepadText, PlusIcon} from 'lucide-react'
-import {Link} from "react-router";
+import {Link, useLocation, useSearchParams} from "react-router";
 
 import {
     Dialog,
@@ -27,6 +27,15 @@ import {getName, isOldVersion, isScanStale} from "@/lib/instance-utils.tsx";
 import {InstanceDetails} from "@/components/instances/instance-details.tsx";
 import {Trans, useTranslation} from "react-i18next";
 import {formatDate} from "@/localization/i18n";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious
+} from "@/components/ui/pagination.tsx";
 
 /**
  * Formats a scan timestamp for display: unambiguous and in the language the user selected
@@ -36,6 +45,9 @@ const SCAN_DATE_OPTIONS: Intl.DateTimeFormatOptions = {year: "numeric", month: "
 
 /** Same as {@link SCAN_DATE_OPTIONS} plus the time, used where the exact scan moment matters. */
 const SCAN_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {...SCAN_DATE_OPTIONS, hour: "2-digit", minute: "2-digit"};
+
+/** Number of instances rendered per page (keeps the DOM small enough for slow phone browsers). */
+const PAGE_SIZE = 50;
 
 /**
  * A status icon with a tooltip and a visually hidden accessible name.
@@ -70,6 +82,47 @@ export const Instances = () => {
 
         return filteredInstances
     }, [instances, filter, filteredVersion])
+
+    // The current page lives in the URL (?page=N) so that the back button from a detail
+    // page returns to the same page.
+    const [searchParams, setSearchParams] = useSearchParams()
+    const requestedPage = Number.parseInt(searchParams.get("page") ?? "1", 10)
+    const totalInstances = filteredInstances?.length ?? 0
+    const totalPages = Math.max(1, Math.ceil(totalInstances / PAGE_SIZE))
+    const currentPage = Math.min(Number.isNaN(requestedPage) || requestedPage < 1 ? 1 : requestedPage, totalPages)
+    const rangeStart = (currentPage - 1) * PAGE_SIZE
+    const paginatedInstances = filteredInstances?.slice(rangeStart, rangeStart + PAGE_SIZE)
+
+    const location = useLocation()
+
+    /** Builds the URL for a given page, keeping any other query params (page 1 drops the param). */
+    const pageHref = (page: number) => {
+        const params = new URLSearchParams(searchParams)
+        if (page <= 1) params.delete("page")
+        else params.set("page", String(page))
+        const qs = params.toString()
+        return `${location.pathname}${qs ? `?${qs}` : ""}`
+    }
+
+    const goToPage = (page: number) => {
+        const target = Math.min(Math.max(page, 1), totalPages)
+        const params = new URLSearchParams(searchParams)
+        if (target <= 1) params.delete("page")
+        else params.set("page", String(target))
+        setSearchParams(params)
+    }
+
+    /** Client-side navigation handler for pagination links (real <a> elements with href). */
+    const handlePageClick = (page: number) => (event: MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault()
+        goToPage(page)
+    }
+
+    // Scroll the page's only scroll container back to the top when the page changes.
+    useEffect(() => {
+        document.querySelector("main")?.scrollTo({top: 0})
+    }, [currentPage])
+
     const [dialogOpen, setDialogOpen] = useState(false)
     const [instance, setInstance] = useState<Instance>()
     const {toast} = useToast()
@@ -110,6 +163,7 @@ export const Instances = () => {
                        className=" border border-gray-400 rounded-md px-2 py-1 focus:outline-none focus:border-blue-400"
                        onChange={(e) => {
                            setFilter(e.target.value);
+                           setSearchParams({}, {replace: true});
                        }}/>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -118,13 +172,19 @@ export const Instances = () => {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="">
-                        <DropdownMenuItem key={"Reset"} onClick={() => setFilteredVersion("")}>
+                        <DropdownMenuItem key={"Reset"} onClick={() => {
+                            setFilteredVersion("");
+                            setSearchParams({}, {replace: true});
+                        }}>
                             {t("scanner.instances.filter.reset")}
                         </DropdownMenuItem>
                         {
                             filterableVersions?.map((version) => {
                                 return (
-                                    <DropdownMenuItem key={version} onClick={() => setFilteredVersion(version)}>
+                                    <DropdownMenuItem key={version} onClick={() => {
+                                        setFilteredVersion(version);
+                                        setSearchParams({}, {replace: true});
+                                    }}>
                                         {version}
                                     </DropdownMenuItem>
                                 )
@@ -152,6 +212,15 @@ export const Instances = () => {
                     {t("scanner.instances.legend.staleScan")}
                 </span>
             </div>
+            {totalInstances > 0 && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                    {t("scanner.instances.count", {
+                        count: totalInstances,
+                        start: rangeStart + 1,
+                        end: Math.min(rangeStart + PAGE_SIZE, totalInstances),
+                    })}
+                </p>
+            )}
             <table className="w-full table-fixed md:table-auto">
                 <thead>
                 <tr>
@@ -163,7 +232,7 @@ export const Instances = () => {
                 </thead>
                 {filteredInstances.length > 0 ? <tbody className="">
 
-                {filteredInstances.map((instance) => {
+                {paginatedInstances?.map((instance) => {
                     return (
                         <tr key={instance.name}
                             className={isScanStale(instance.scan.scan_time) ? "bg-orange-50 dark:bg-orange-950" : undefined}>
@@ -196,13 +265,11 @@ export const Instances = () => {
                                 <span>{formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}</span>
                             </td>
                             <td className="border px-2 md:px-4 py-2 text-etherpad">
-                                <Button variant="ghost" size="sm" className="gap-2"
-                                        onClick={() => {
-                                            setInstance(instance);
-                                            setDialogOpen(true);
-                                        }}>
-                                    <NotepadText className="h-4 w-4"/>
-                                    <span className="sr-only md:not-sr-only">{t("scanner.instances.details")}</span>
+                                <Button variant="ghost" size="sm" className="gap-2" asChild>
+                                    <Link to={`/instances/${encodeURIComponent(instance.name.replace(/^https?:\/\//i, ""))}`}>
+                                        <NotepadText className="h-4 w-4"/>
+                                        <span className="sr-only md:not-sr-only">{t("scanner.instances.details")}</span>
+                                    </Link>
                                 </Button>
                             </td>
                         </tr>
@@ -214,6 +281,53 @@ export const Instances = () => {
                 </tr>
                 </tbody>}
             </table>
+            {totalPages > 1 && (
+                <Pagination className="mt-5">
+                    <PaginationContent className="flex-wrap justify-center">
+                        <PaginationItem>
+                            {currentPage > 1
+                                ? <PaginationPrevious className="cursor-pointer select-none"
+                                                      href={pageHref(currentPage - 1)}
+                                                      onClick={handlePageClick(currentPage - 1)}/>
+                                : <PaginationPrevious aria-disabled="true" tabIndex={-1}
+                                                      className="pointer-events-none opacity-50"/>}
+                        </PaginationItem>
+                        <PaginationItem>
+                            <PaginationLink className="cursor-pointer" isActive={currentPage === 1}
+                                            href={pageHref(1)}
+                                            onClick={handlePageClick(1)}>1</PaginationLink>
+                        </PaginationItem>
+                        {(() => {
+                            const items: (number | "ellipsis")[] = []
+                            const firstMiddle = Math.max(2, currentPage - 1)
+                            const lastMiddle = Math.min(totalPages - 1, currentPage + 1)
+                            if (firstMiddle > 2) items.push("ellipsis")
+                            for (let page = firstMiddle; page <= lastMiddle; page++) items.push(page)
+                            if (lastMiddle < totalPages - 1) items.push("ellipsis")
+                            return items.map((item, index) => item === "ellipsis"
+                                ? <PaginationItem key={`ellipsis-${index}`}><PaginationEllipsis/></PaginationItem>
+                                : <PaginationItem key={item}>
+                                    <PaginationLink className="cursor-pointer" isActive={currentPage === item}
+                                                    href={pageHref(item)}
+                                                    onClick={handlePageClick(item)}>{item}</PaginationLink>
+                                </PaginationItem>)
+                        })()}
+                        <PaginationItem>
+                            <PaginationLink className="cursor-pointer" isActive={currentPage === totalPages}
+                                            href={pageHref(totalPages)}
+                                            onClick={handlePageClick(totalPages)}>{totalPages}</PaginationLink>
+                        </PaginationItem>
+                        <PaginationItem>
+                            {currentPage < totalPages
+                                ? <PaginationNext className="cursor-pointer select-none"
+                                                  href={pageHref(currentPage + 1)}
+                                                  onClick={handlePageClick(currentPage + 1)}/>
+                                : <PaginationNext aria-disabled="true" tabIndex={-1}
+                                                  className="pointer-events-none opacity-50"/>}
+                        </PaginationItem>
+                    </PaginationContent>
+                </Pagination>
+            )}
             <div className="w-full flex items-center mt-5">
                 {filteredInstances.length == 0 && <Button className="mx-auto" onClick={() => {
                     toast({
