@@ -1,4 +1,5 @@
-import {MouseEvent, ReactNode, useEffect, useMemo, useState} from "react";
+import {MouseEvent, ReactNode, useEffect, useMemo, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 import {Instance, InstancesResponse} from "@/types/InstancesResponse.ts";
 import {AlertTriangle, Check, Clock, ExternalLink, Lock, NotepadText, PlusIcon} from 'lucide-react'
 import {Link, useLocation, useSearchParams} from "react-router";
@@ -50,14 +51,117 @@ const SCAN_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {...SCAN_DATE_OPTIONS
 const PAGE_SIZE = 50;
 
 /**
- * A status icon with a tooltip and a visually hidden accessible name.
+ * A tappable status icon button. The meaning of the icon is its accessible name and is additionally
+ * shown in a small bubble next to the icon when it is activated (tap/click/Enter/Space) or hovered on
+ * desktop. The bubble is rendered through a portal with fixed positioning so that it is never clipped
+ * by the table cell and always stays inside the viewport (e.g. on a 390px wide phone screen).
  */
-const StatusIcon = ({icon, label}: { icon: ReactNode; label: string }) => (
-    <span className="inline-flex items-center" title={label}>
-        <span aria-hidden="true">{icon}</span>
-        <span className="sr-only">{label}</span>
-    </span>
-);
+const StatusIcon = ({icon, label}: { icon: ReactNode; label: string }) => {
+    const [open, setOpen] = useState(false)
+    const [position, setPosition] = useState({top: 0, left: 0})
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const bubbleRef = useRef<HTMLDivElement>(null)
+    /** True while the current interaction comes from a touch/pen pointer (no hovering there). */
+    const isTouchRef = useRef(false)
+    /** True when the last pointer interaction was a mouse press. */
+    const isMouseRef = useRef(false)
+
+    /** Opens the bubble below the icon, clamped so that it fits into the viewport horizontally. */
+    const openBubble = () => {
+        const rect = buttonRef.current?.getBoundingClientRect()
+        if (rect) {
+            const width = Math.min(288, window.innerWidth - 16)
+            const left = Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2),
+                Math.max(8, window.innerWidth - width - 8))
+            // Below the icon, or above it when there is not enough room at the bottom of the screen.
+            const height = 48
+            const below = rect.bottom + 6
+            const top = below + height <= window.innerHeight ? below : Math.max(8, rect.top - 6 - height)
+            setPosition({top, left})
+        }
+        setOpen(true)
+    }
+
+    // Close on Escape and on any press outside of the button/bubble.
+    useEffect(() => {
+        if (!open) return
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setOpen(false)
+        }
+        const onPointerDown = (event: PointerEvent) => {
+            const target = event.target as Node
+            if (buttonRef.current?.contains(target) || bubbleRef.current?.contains(target)) return
+            setOpen(false)
+        }
+        // The bubble is fixed-positioned relative to the viewport, so it must not stay open while the
+        // page scrolls inside <main> (the app's only scroll container) or the window is resized.
+        const onScrollOrResize = () => setOpen(false)
+        document.addEventListener("scroll", onScrollOrResize, true)
+        window.addEventListener("resize", onScrollOrResize)
+        document.addEventListener("keydown", onKeyDown)
+        document.addEventListener("pointerdown", onPointerDown)
+        return () => {
+            document.removeEventListener("scroll", onScrollOrResize, true)
+            window.removeEventListener("resize", onScrollOrResize)
+            document.removeEventListener("keydown", onKeyDown)
+            document.removeEventListener("pointerdown", onPointerDown)
+        }
+    }, [open])
+
+    /**
+     * Toggles the bubble. With a mouse the bubble is driven by hover/focus instead, so that the
+     * emulated mouse events of a tap do not immediately close what the tap just opened.
+     */
+    const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+        if (isMouseRef.current) {
+            isMouseRef.current = false
+            return
+        }
+        // Keyboard activation (detail 0): show the meaning, closing happens via Escape or elsewhere.
+        if (event.detail === 0) {
+            openBubble()
+            return
+        }
+        if (open) setOpen(false)
+        else openBubble()
+    }
+
+    return (
+        <>
+            <button type="button" ref={buttonRef}
+                    aria-label={label}
+                    aria-expanded={open}
+                    onPointerDown={(event) => {
+                        isTouchRef.current = event.pointerType !== "mouse"
+                        isMouseRef.current = event.pointerType === "mouse"
+                    }}
+                    onClick={handleClick}
+                    onMouseEnter={() => {
+                        if (!isTouchRef.current) openBubble()
+                    }}
+                    onMouseLeave={() => {
+                        if (!isTouchRef.current) setOpen(false)
+                    }}
+                    onFocus={() => {
+                        if (!isTouchRef.current) openBubble()
+                    }}
+                    onBlur={() => {
+                        if (!isTouchRef.current) setOpen(false)
+                    }}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span aria-hidden="true">{icon}</span>
+            </button>
+            {open && createPortal(
+                <div ref={bubbleRef} role="tooltip"
+                     style={{top: position.top, left: position.left}}
+                     className="fixed z-50 w-max max-w-[calc(100vw-1rem)] rounded-md border bg-popover px-2 py-1 text-sm text-popover-foreground shadow-md">
+                    {label}
+                </div>,
+                document.body,
+            )}
+        </>
+    )
+};
 
 
 export const Instances = () => {
