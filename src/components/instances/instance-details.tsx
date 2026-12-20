@@ -2,12 +2,15 @@ import {AlertTriangle, Lock} from "lucide-react";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {Instance} from "@/types/InstancesResponse.ts";
 import {getDbFailures, isOldVersion, renderPluginInfo} from "@/lib/instance-utils.tsx";
+import {useTranslation} from "react-i18next";
+import {formatDate, formatNumber} from "@/localization/i18n";
 
 type InstanceDetailsProps = {
     instance: Instance;
 }
 
 export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
+    const {t} = useTranslation();
     const dbFailures = getDbFailures(instance);
 
     return (
@@ -15,7 +18,7 @@ export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Version</CardTitle>
+                        <CardTitle>{t("scanner.instance.details.version")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <p>{instance.scan.version}</p>
@@ -24,7 +27,7 @@ export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>API level</CardTitle>
+                        <CardTitle>{t("scanner.instance.details.apiLevel")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <p>{instance.scan.api_version}</p>
@@ -33,23 +36,25 @@ export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
 
                 <Card className="md:col-span-2">
                     <CardHeader>
-                        <CardTitle>Health</CardTitle>
+                        <CardTitle>{t("scanner.instance.details.health")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <ul className="list-disc ml-5">
                             {instance.scan.websocket_available !== null && (
                                 <li>
-                                    Websocket supported: {instance.scan.websocket_available ? <span>Yes</span> : <span className="text-red-700">No</span>}
+                                    {instance.scan.websocket_available
+                                        ? t("scanner.instance.details.websocketSupportedYes")
+                                        : <span className="text-red-700">{t("scanner.instance.details.websocketSupportedNo")}</span>}
                                 </li>
                             )}
-                            <li>DB failures: {dbFailures}</li>
+                            <li>{t("scanner.instance.details.dbFailures", {count: dbFailures, formattedCount: formatNumber(dbFailures)})}</li>
                         </ul>
                     </CardContent>
                 </Card>
 
                 <Card className="md:col-span-2">
                     <CardHeader>
-                        <CardTitle>Plugins</CardTitle>
+                        <CardTitle>{t("scanner.instance.details.plugins")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <ul className="list-disc ml-5">
@@ -64,16 +69,16 @@ export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
             {isOldVersion(instance.scan.version) && (
                 <span className="flex gap-5">
                     <AlertTriangle className="text-yellow-400 w-16 h-16"/>
-                    <span className="text-red-700 font-bold mt-2">Your Etherpad version is really outdated. Consider upgrading to a newer version.</span>
+                    <span className="text-red-700 font-bold mt-2">{t("scanner.instance.details.outdatedVersion")}</span>
                 </span>
             )}
             {instance.scan.is_public === false && (
                 <span className="flex gap-5">
                     <Lock className="text-red-700 w-16 h-16"/>
-                    <span className="font-bold mt-2">Your Etherpad instance is not public. This means it can only be accessed by authenticated users.</span>
+                    <span className="font-bold mt-2">{t("scanner.instance.details.notPublic")}</span>
                 </span>
             )}
-            <span>First seen: {new Date(instance.first_seen).toLocaleDateString()}</span>
+            <span>{t("scanner.instance.details.firstSeen", {date: formatDate(instance.first_seen)})}</span>
         </div>
     );
 };

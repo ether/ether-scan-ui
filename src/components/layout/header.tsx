@@ -1,4 +1,5 @@
 import ThemeToggle from "@/components/layout/ThemeToggle/theme-toggle";
+import LanguagePicker from "@/components/layout/LanguagePicker/language-picker";
 import { cn } from "@/lib/utils";
 import {Link} from "react-router";
 import Logo from '../../assets/etherpad.svg?react'
@@ -20,6 +21,7 @@ export default function Header() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                    <LanguagePicker/>
                     <ThemeToggle/>
                 </div>
             </nav>

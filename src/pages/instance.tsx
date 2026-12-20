@@ -6,23 +6,36 @@ import { LoadingSpinner } from "@/components/ui/Spinner.tsx";
 import { apiGet } from "@/lib/api.ts";
 import {findInstanceByName, getName} from "@/lib/instance-utils.tsx";
 import { InstanceDetails } from "@/components/instances/instance-details.tsx";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/localization/i18n";
+
+/** Which error the single instance page ran into, translated at render time so language switches apply. */
+type InstanceErrorKind = "notFound" | "fetchFailed";
+
+interface InstanceError {
+    kind: InstanceErrorKind;
+    /** The requested instance URL ("notFound") or the technical reason ("fetchFailed"). */
+    detail?: string;
+}
 
 export const InstanceDetail = () => {
+    const { t } = useTranslation();
     const { name } = useParams<{ name: string }>();
     const [instance, setInstance] = useState<Instance>();
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string>();
+    const [error, setError] = useState<InstanceError>();
 
     useEffect(() => {
         const previousTitle = document.title;
         if (instance) {
-            document.title = `${getName(instance)} - Etherpad Scanner`;
+            document.title = t("scanner.instance.documentTitle", {name: getName(instance)});
         }
 
         return () => {
             document.title = previousTitle;
         };
-    }, [instance]);
+        // `t` changes with the language, so the title is retranslated when the user switches it.
+    }, [instance, t]);
 
     useEffect(() => {
         const fetchInstance = async () => {
@@ -35,10 +48,10 @@ export const InstanceDetail = () => {
                 if (found) {
                     setInstance(found);
                 } else {
-                    setError(`Instance "${decodedName}" not found`);
+                    setError({kind: "notFound", detail: decodedName});
                 }
             } catch (err) {
-                setError(`Failed to fetch instance: ${err instanceof Error ? err.message : "Unknown error"}`);
+                setError({kind: "fetchFailed", detail: err instanceof Error ? err.message : undefined});
             } finally {
                 setLoading(false);
             }
@@ -51,11 +64,15 @@ export const InstanceDetail = () => {
 
     if (error) {
         return (
-            <div className="flex flex-col h-full overflow-y-auto p-5">
-                <h1 className="text-4xl font-bold mb-5">Instance Details</h1>
+            <div className="p-5">
+                <h1 className="text-4xl font-bold mb-5">{t("scanner.instance.title")}</h1>
                 <Card>
                     <CardContent className="pt-6">
-                        <p className="text-red-700">{error}</p>
+                        <p className="text-red-700">
+                            {error.kind === "notFound"
+                                ? t("scanner.instance.error.notFound", {name: error.detail})
+                                : t("scanner.instance.error.fetchFailed", {message: error.detail ?? t("scanner.error.unknown")})}
+                        </p>
                     </CardContent>
                 </Card>
             </div>
@@ -64,11 +81,11 @@ export const InstanceDetail = () => {
 
     if (!instance) {
         return (
-            <div className="flex flex-col h-full overflow-y-auto p-5">
-                <h1 className="text-4xl font-bold mb-5">Instance Details</h1>
+            <div className="p-5">
+                <h1 className="text-4xl font-bold mb-5">{t("scanner.instance.title")}</h1>
                 <Card>
                     <CardContent className="pt-6">
-                        <p className="text-red-700">Instance not found</p>
+                        <p className="text-red-700">{t("scanner.instance.notFound")}</p>
                     </CardContent>
                 </Card>
             </div>
@@ -76,11 +93,11 @@ export const InstanceDetail = () => {
     }
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto p-5">
-            <h1 className="text-4xl font-bold mb-5">Instance Details</h1>
+        <div className="p-5">
+            <h1 className="text-4xl font-bold mb-5">{t("scanner.instance.title")}</h1>
             <h2 className="text-2xl mb-5">{getName(instance)}</h2>
             <p className="mb-5">
-                Scanned on: {new Date(instance.scan.scan_time).toLocaleString()}
+                {t("scanner.instance.scannedOn", {date: formatDate(instance.scan.scan_time)})}
             </p>
 
             <InstanceDetails instance={instance} />

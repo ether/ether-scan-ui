@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/pagination.tsx";
 import {FC, useEffect, useMemo, useState} from "react";
 import {PluginData, StatsResponse} from "@/types/StatsResponse.ts";
+import {useTranslation} from "react-i18next";
 
 type PluginPros = {
     stats: StatsResponse
@@ -15,6 +16,7 @@ type PluginPros = {
 
 
 export const Plugins:FC<PluginPros> = ({stats})=>{
+    const {t} = useTranslation()
     const [totalPages, setTotalPages] = useState<number>(0)
     const [plugins, setPlugins] = useState<PluginData[]>()
     const [currentPage, setCurrentPage] = useState<number>(0)
@@ -36,19 +38,19 @@ export const Plugins:FC<PluginPros> = ({stats})=>{
         setCurrentPage(1)
     }, [])
 
-    if (!plugins||!currentPlugins) return <div>Loading...</div>
+    if (!plugins||!currentPlugins) return <div>{t("scanner.common.loading")}</div>
 
 
     return <Card className="">
         <CardHeader>
-            <CardTitle className="font-bold text-xl">Used plugins by number</CardTitle>
+            <CardTitle className="font-bold text-xl">{t("scanner.statistics.plugins.title")}</CardTitle>
         </CardHeader>
         <CardContent>
             <table className="w-full table-fixed">
                 <thead>
                 <tr>
-                    <th>Plugin</th>
-                    <th>Count</th>
+                    <th>{t("scanner.statistics.plugins.column.plugin")}</th>
+                    <th>{t("scanner.statistics.plugins.column.count")}</th>
                 </tr>
                 </thead>
                 <tbody className="overflow-auto divide-y">

@@ -1,13 +1,15 @@
 import {useEffect, useState} from "react";
-import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area.tsx";
 import {Instance, InstancesResponse} from "@/types/InstancesResponse.ts";
 import {apiGet} from "@/lib/api.ts";
 import {LoadingSpinner} from "@/components/ui/Spinner.tsx";
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {Button} from "@/components/ui/button.tsx";
+import {Trans, useTranslation} from "react-i18next";
+import {decodeHtmlEntities} from "@/lib/instance-utils.tsx";
 
 export const Home = ()=>{
     const [instances, setInstances] = useState<Instance[]>()
+    const {t} = useTranslation()
 
     const hasFailures = (instance: Instance) : boolean => {
         return instance.scan.db_reads_failed > 0 || instance.scan.db_writes_failed > 0
@@ -34,33 +36,42 @@ export const Home = ()=>{
     }, [])
 
     return (
-        <ScrollArea className="flex flex-col m-5 h-[99%]">
-            <h1 className="text-4xl font-bold mb-5">Welcome to Etherpad Scanner</h1>
+        <div className="m-5">
+            <h1 className="text-4xl font-bold mb-5">{t("scanner.home.title")}</h1>
             <p className="mb-3">
-                <strong>Etherpad Scanner</strong> continuously crawls the internet for publicly reachable{" "}
-                <a href="https://etherpad.org" className="underline hover:opacity-80" target="_blank" rel="noreferrer">Etherpad</a>{" "}
-                instances, giving you a comprehensive overview of the global Etherpad ecosystem. It is powered by the open-source backend project{" "}
-                <a href="https://github.com/gared/ether-scan" className="underline hover:opacity-80" target="_blank" rel="noreferrer">ether-scan</a>.
+                <Trans
+                    i18nKey="scanner.home.intro"
+                    components={{
+                        strong: <strong>Etherpad Scanner</strong>,
+                        etherpad: <a href="https://etherpad.org" className="underline hover:opacity-80" target="_blank" rel="noreferrer">Etherpad</a>,
+                        etherScan: <a href="https://github.com/gared/ether-scan" className="underline hover:opacity-80" target="_blank" rel="noreferrer">ether-scan</a>,
+                    }}
+                />
             </p>
             <p className="mb-3">
-                Beyond discovery, this tool lets you instantly analyse <em>any</em> Etherpad instance — including your own. Enter a URL on the{" "}
-                <strong>Scan</strong> page to quickly evaluate its configuration, plugin landscape, version status, and potential security concerns.
+                <Trans
+                    i18nKey="scanner.home.analyse"
+                    components={{
+                        any: <em>any</em>,
+                        scan: <strong>{t("scanner.nav.scan")}</strong>,
+                    }}
+                />
             </p>
             <p className="mb-2 font-medium">
-                Looking for a public Etherpad instance to use right now? Here are some of the best-performing ones:
+                {t("scanner.home.bestInstances")}
             </p>
             {instances && instances.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
                     {instances.map((instance) => {
                         const displayUrl = instance.name.replace(/^https?:\/\//i, "").replace(/\/$/, "");
-                        const title = (instance.scan as any).title || displayUrl;
+                        const title = instance.scan.title ? decodeHtmlEntities(instance.scan.title) : displayUrl;
                         return (
                             <Card key={instance.name} className="flex flex-col hover:shadow-md transition-shadow">
                                 <CardHeader className="pb-2">
                                     <div className="flex items-start justify-between gap-2">
                                         <CardTitle className="text-base leading-tight">{title}</CardTitle>
                                         <span className="shrink-0 text-xs font-mono bg-muted text-muted-foreground rounded px-1.5 py-0.5">
-                                            v{instance.scan.version}
+                                            {t("scanner.common.version", {version: instance.scan.version})}
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground truncate">{displayUrl}</p>
@@ -78,12 +89,12 @@ export const Home = ()=>{
                                             ))}
                                             {instance.scan.plugins.length > 8 && (
                                                 <span className="text-xs text-muted-foreground rounded-full px-2 py-0.5 border">
-                                                    +{instance.scan.plugins.length - 8} more
+                                                    {t("scanner.home.plugins.more", {count: instance.scan.plugins.length - 8})}
                                                 </span>
                                             )}
                                         </div>
                                     ) : (
-                                        <p className="text-xs text-muted-foreground italic">No plugins installed</p>
+                                        <p className="text-xs text-muted-foreground italic">{t("scanner.home.plugins.none")}</p>
                                     )}
                                 </CardContent>
                                 <CardFooter className="pt-0">
@@ -93,7 +104,7 @@ export const Home = ()=>{
                                         className="w-full"
                                         onClick={() => window.open(instance.name, "_blank")}
                                     >
-                                        Open Instance ↗
+                                        {t("scanner.home.openInstance")}
                                     </Button>
                                 </CardFooter>
                             </Card>
@@ -105,7 +116,6 @@ export const Home = ()=>{
                     <LoadingSpinner/>
                 </div>
             )}
-            <ScrollBar orientation="vertical"/>
-        </ScrollArea>
+        </div>
     )
 }

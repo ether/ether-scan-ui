@@ -7,8 +7,10 @@ import {ChartData} from "chart.js";
 // @ts-ignore
 import {ChartDataset} from "chart.js/dist/types";
 import {apiGet} from "@/lib/api.ts";
+import {useTranslation} from "react-i18next";
 
 export const InstancesByVersion: FC = () => {
+    const {t} = useTranslation()
     const [historyData, setHistoryData] = useState<HistoryResponse>()
     const data:any = useMemo(() => {
         if (!historyData || !historyData.history) return {}
@@ -129,14 +131,14 @@ export const InstancesByVersion: FC = () => {
 
         datasets.push({
             type: 'bar' as const,
-            label: "Instances added",
+            label: t("scanner.statistics.history.added"),
             data: dataAdded,
             backgroundColor: 'rgba(50, 200, 52, 0.3)',
         })
 
         datasets.push({
             type: 'bar' as const,
-            label: "Instances removed",
+            label: t("scanner.statistics.history.removed"),
             data: dataRemoved,
             backgroundColor: 'rgba(173, 65, 50, 0.3)',
         })
@@ -147,7 +149,7 @@ export const InstancesByVersion: FC = () => {
         } satisfies  ChartData<"line", number[], string>
 
 
-    }, [historyData])
+    }, [historyData, t])
 
 
     useEffect(() => {
@@ -161,7 +163,7 @@ export const InstancesByVersion: FC = () => {
 
     return <Card>
         <CardHeader>
-            <CardTitle className="font-bold text-xl">Etherpad versions</CardTitle>
+            <CardTitle className="font-bold text-xl">{t("scanner.statistics.history.title")}</CardTitle>
         </CardHeader>
         <CardContent>
             <div style={{position: 'relative', height: "80vh", width: '100%'}}>

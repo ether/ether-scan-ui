@@ -5,6 +5,7 @@ import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Dispatch, SetStateAction } from "react";
 import {Link, useLocation} from "react-router";
+import {useTranslation} from "react-i18next";
 
 export interface NavItem {
     title: string;
@@ -24,6 +25,7 @@ interface DashboardNavProps {
 
 export function DashboardNav({ items, setOpen }: DashboardNavProps) {
     const path = useLocation()
+    const {t} = useTranslation()
     if (!items?.length) {
         return null;
     }
@@ -49,7 +51,7 @@ export function DashboardNav({ items, setOpen }: DashboardNavProps) {
                   )}
               >
                 <Icon className="mr-2 h-4 w-4" />
-                <span>{item.title}</span>
+                <span>{t(item.title)}</span>
               </span>
                         </Link>
                     )
