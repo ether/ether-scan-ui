@@ -18,7 +18,7 @@ const App = ()=>{
             <div className="flex h-screen">
                 <Sidebar />
                 <MobileSidebar/>
-                <main className="mt-20 w-full">
+                <main className="app-main mt-20 w-full overflow-y-auto">
                     {<Outlet/>}
                 </main>
             </div>

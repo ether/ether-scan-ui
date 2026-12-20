@@ -1,5 +1,4 @@
 import {useEffect, useState} from "react";
-import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area.tsx";
 import {Instance, InstancesResponse} from "@/types/InstancesResponse.ts";
 import {apiGet} from "@/lib/api.ts";
 import {LoadingSpinner} from "@/components/ui/Spinner.tsx";
@@ -34,7 +33,7 @@ export const Home = ()=>{
     }, [])
 
     return (
-        <ScrollArea className="flex flex-col m-5 h-[99%]">
+        <div className="m-5">
             <h1 className="text-4xl font-bold mb-5">Welcome to Etherpad Scanner</h1>
             <p className="mb-3">
                 <strong>Etherpad Scanner</strong> continuously crawls the internet for publicly reachable{" "}
@@ -105,7 +104,6 @@ export const Home = ()=>{
                     <LoadingSpinner/>
                 </div>
             )}
-            <ScrollBar orientation="vertical"/>
-        </ScrollArea>
+        </div>
     )
 }

@@ -86,7 +86,17 @@
 }
 
 body {
+  /* The app shell (see App.tsx) is the only scroller: <main> fills exactly the
+     space below the fixed header and scrolls itself, so the document never
+     scrolls and no second scrollbar can appear. */
   overflow: hidden;
+}
+
+/* Height of the app shell's scroll container: viewport minus the fixed header
+   (h-14 = 3.5rem plus its border and the mt-20 offset of <main>). */
+.app-main {
+  height: calc(100vh - 5rem); /* Fallback */
+  height: calc(100dvh - 5rem);
 }
 
 #loading-inner {

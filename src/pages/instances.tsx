@@ -12,7 +12,6 @@ import {
     DialogTitle
 } from "@/components/ui/dialog.tsx";
 import {Input} from "@/components/ui/input"
-import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area"
 import {LoadingSpinner} from "@/components/ui/Spinner.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {InstanceResponseError} from "@/types/InstanceResponseError.ts";
@@ -107,7 +106,7 @@ export const Instances = () => {
     if (!filteredInstances) return <LoadingSpinner/>
 
     return (
-        <div className="flex flex-col h-screen"><h1 className="text-4xl font-bold mb-5">Scanned instances</h1>
+        <div className="p-4 md:p-5"><h1 className="text-4xl font-bold mb-5">Scanned instances</h1>
             <p>
                 This is an overview of all scanned Etherpad instances. You can start a new scan by entering the URL of
                 the instance and clicking on the <code className="border border-gray-400 bg-accent">Start scan</code> button.
@@ -142,7 +141,7 @@ export const Instances = () => {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <div className="md:m-5 mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                 <span className="font-semibold">{STRINGS.legendHeading}:</span>
                 <span className="inline-flex items-center gap-1">
                     <Check className="h-4 w-4" aria-hidden="true"/>
@@ -161,104 +160,101 @@ export const Instances = () => {
                     {STRINGS.legendStaleScan}
                 </span>
             </div>
-            <ScrollArea className="md:m-5 flex flex-col h-[70vh]">
-                <table className="w-full table-fixed md:table-auto">
-                    <thead>
-                    <tr>
-                        <th className="w-16 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.healthColumn}</th>
-                        <th className="md:w-full px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.nameColumn}</th>
-                        <th className="hidden md:table-cell px-4 py-2 whitespace-nowrap">{STRINGS.lastScannedColumn}</th>
-                        <th className="w-20 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.actionsColumn}</th>
-                    </tr>
-                    </thead>
-                    {filteredInstances.length > 0 ? <tbody className="">
+            <table className="w-full table-fixed md:table-auto">
+                <thead>
+                <tr>
+                    <th className="w-16 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.healthColumn}</th>
+                    <th className="md:w-full px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.nameColumn}</th>
+                    <th className="hidden md:table-cell px-4 py-2 whitespace-nowrap">{STRINGS.lastScannedColumn}</th>
+                    <th className="w-20 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{STRINGS.actionsColumn}</th>
+                </tr>
+                </thead>
+                {filteredInstances.length > 0 ? <tbody className="">
 
-                    {filteredInstances.map((instance) => {
-                        return (
-                            <tr key={instance.name}
-                                className={isScanStale(instance.scan.scan_time) ? "bg-orange-50 dark:bg-orange-950" : undefined}>
-                                <td className="border px-2 md:px-4 py-2">
-                                    <div className={"flex flex-wrap items-center justify-center gap-2"}>
-                                        {isOldVersion(instance.scan.version)
-                                            ? <StatusIcon icon={<AlertTriangle className="h-4 w-4 text-yellow-400"/>}
-                                                           label={STRINGS.legendOldVersion}/>
-                                            : <StatusIcon icon={<Check className="h-4 w-4"/>}
-                                                           label={STRINGS.legendCurrentVersion}/>}
-                                        {instance.scan.is_public === false &&
-                                            <StatusIcon icon={<Lock className="h-4 w-4 text-red-700"/>}
-                                                         label={STRINGS.legendNotPublic}/>}
-                                        {isScanStale(instance.scan.scan_time) &&
-                                            <StatusIcon icon={<Clock className="h-4 w-4 text-orange-600"/>}
-                                                         label={STRINGS.legendStaleScan}/>}
-                                    </div>
-                                </td>
-                                <td className="border px-2 md:px-4 py-2 min-w-0 [overflow-wrap:anywhere]">
-                                    <a href={instance.name} target="_blank" rel="noopener noreferrer"
-                                       title={STRINGS.openWebsite}
-                                       className="text-blue-600 underline hover:text-blue-800">
-                                        {getName(instance)}
-                                    </a>
-                                    <div className="mt-1 text-xs text-muted-foreground md:hidden">
-                                        {formatDate(instance.scan.scan_time)}
-                                    </div>
-                                </td>
-                                <td className="hidden md:table-cell border px-4 py-2 whitespace-nowrap">
-                                    <span>{formatDate(instance.scan.scan_time)}</span>
-                                </td>
-                                <td className="border px-2 md:px-4 py-2 text-etherpad">
-                                    <Button variant="ghost" size="sm" className="gap-2"
-                                            onClick={() => {
-                                                setInstance(instance);
-                                                setDialogOpen(true);
-                                            }}>
-                                        <NotepadText className="h-4 w-4"/>
-                                        <span className="sr-only md:not-sr-only">{STRINGS.details}</span>
-                                    </Button>
-                                </td>
-                            </tr>
-                        );
-                    })}
-                    </tbody> : <tbody>
-                    <tr>
-                        <td className="text-center" colSpan={4}>No instance found for the url. You can request a scan via the button below</td>
-                    </tr>
-                    </tbody>}
-                </table>
-                <div className="w-full flex items-center mt-5">
-                    {filteredInstances.length == 0 && <Button className="mx-auto" onClick={() => {
-                        toast({
-                            className: 'bg-green-500',
-                            title: 'Scan started',
-                            description: 'The scan has started, it will take some time to complete'
-                        })
+                {filteredInstances.map((instance) => {
+                    return (
+                        <tr key={instance.name}
+                            className={isScanStale(instance.scan.scan_time) ? "bg-orange-50 dark:bg-orange-950" : undefined}>
+                            <td className="border px-2 md:px-4 py-2">
+                                <div className={"flex flex-wrap items-center justify-center gap-2"}>
+                                    {isOldVersion(instance.scan.version)
+                                        ? <StatusIcon icon={<AlertTriangle className="h-4 w-4 text-yellow-400"/>}
+                                                       label={STRINGS.legendOldVersion}/>
+                                        : <StatusIcon icon={<Check className="h-4 w-4"/>}
+                                                       label={STRINGS.legendCurrentVersion}/>}
+                                    {instance.scan.is_public === false &&
+                                        <StatusIcon icon={<Lock className="h-4 w-4 text-red-700"/>}
+                                                     label={STRINGS.legendNotPublic}/>}
+                                    {isScanStale(instance.scan.scan_time) &&
+                                        <StatusIcon icon={<Clock className="h-4 w-4 text-orange-600"/>}
+                                                     label={STRINGS.legendStaleScan}/>}
+                                </div>
+                            </td>
+                            <td className="border px-2 md:px-4 py-2 min-w-0 [overflow-wrap:anywhere]">
+                                <a href={instance.name} target="_blank" rel="noopener noreferrer"
+                                   title={STRINGS.openWebsite}
+                                   className="text-blue-600 underline hover:text-blue-800">
+                                    {getName(instance)}
+                                </a>
+                                <div className="mt-1 text-xs text-muted-foreground md:hidden">
+                                    {formatDate(instance.scan.scan_time)}
+                                </div>
+                            </td>
+                            <td className="hidden md:table-cell border px-4 py-2 whitespace-nowrap">
+                                <span>{formatDate(instance.scan.scan_time)}</span>
+                            </td>
+                            <td className="border px-2 md:px-4 py-2 text-etherpad">
+                                <Button variant="ghost" size="sm" className="gap-2"
+                                        onClick={() => {
+                                            setInstance(instance);
+                                            setDialogOpen(true);
+                                        }}>
+                                    <NotepadText className="h-4 w-4"/>
+                                    <span className="sr-only md:not-sr-only">{STRINGS.details}</span>
+                                </Button>
+                            </td>
+                        </tr>
+                    );
+                })}
+                </tbody> : <tbody>
+                <tr>
+                    <td className="text-center" colSpan={4}>No instance found for the url. You can request a scan via the button below</td>
+                </tr>
+                </tbody>}
+            </table>
+            <div className="w-full flex items-center mt-5">
+                {filteredInstances.length == 0 && <Button className="mx-auto" onClick={() => {
+                    toast({
+                        className: 'bg-green-500',
+                        title: 'Scan started',
+                        description: 'The scan has started, it will take some time to complete'
+                    })
 
-                        apiPost<Instance>('/scan', {
-                            params: {
-                                url: filter
+                    apiPost<Instance>('/scan', {
+                        params: {
+                            url: filter
+                        }
+                    })
+                        .then((instance) => {
+                            const resultingInstances: InstancesResponse = {
+                                ...instances,
+                                instances: [...instances?.instances!, instance]
                             }
-                        })
-                            .then((instance) => {
-                                const resultingInstances: InstancesResponse = {
-                                    ...instances,
-                                    instances: [...instances?.instances!, instance]
-                                }
-                                setInstances(resultingInstances)
-                                setInstance(instance)
-                                setDialogOpen(true)
+                            setInstances(resultingInstances)
+                            setInstance(instance)
+                            setDialogOpen(true)
 
+                        })
+                        .catch((e: ApiError<InstanceResponseError>) => {
+                            toast({
+                                className: 'bg-red-500',
+                                title: 'Error requesting scan',
+                                description: e.data?.error ?? 'Unknown error',
                             })
-                            .catch((e: ApiError<InstanceResponseError>) => {
-                                toast({
-                                    className: 'bg-red-500',
-                                    title: 'Error requesting scan',
-                                    description: e.data?.error ?? 'Unknown error',
-                                })
-                            })
-                    }}><PlusIcon/>Start scan</Button>
-                    }
-                </div>
-                <ScrollBar orientation="vertical"/>
-            </ScrollArea>
+                        })
+                }}><PlusIcon/>Start scan</Button>
+                }
+            </div>
             <Dialog open={dialogOpen} onOpenChange={() => setDialogOpen(!dialogOpen)}>
                 <DialogPortal>
                     <DialogContent style={{maxHeight: "100%", overflowY: "auto"}}>
