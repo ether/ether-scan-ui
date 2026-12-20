@@ -12,7 +12,6 @@ import {
     DialogTitle
 } from "@/components/ui/dialog.tsx";
 import {Input} from "@/components/ui/input"
-import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area"
 import {LoadingSpinner} from "@/components/ui/Spinner.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {InstanceResponseError} from "@/types/InstanceResponseError.ts";
@@ -97,7 +96,7 @@ export const Instances = () => {
     if (!filteredInstances) return <LoadingSpinner/>
 
     return (
-        <div className="flex flex-col h-screen"><h1 className="text-4xl font-bold mb-5">{t("scanner.instances.title")}</h1>
+        <div className="p-4 md:p-5"><h1 className="text-4xl font-bold mb-5">{t("scanner.instances.title")}</h1>
             <p>
                 <Trans
                     i18nKey="scanner.instances.intro"
@@ -134,7 +133,7 @@ export const Instances = () => {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <div className="md:m-5 mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                 <span className="font-semibold">{t("scanner.instances.legend.heading")}:</span>
                 <span className="inline-flex items-center gap-1">
                     <Check className="h-4 w-4" aria-hidden="true"/>
@@ -153,104 +152,101 @@ export const Instances = () => {
                     {t("scanner.instances.legend.staleScan")}
                 </span>
             </div>
-            <ScrollArea className="md:m-5 flex flex-col h-[70vh]">
-                <table className="w-full table-fixed md:table-auto">
-                    <thead>
-                    <tr>
-                        <th className="w-16 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.health")}</th>
-                        <th className="md:w-full px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.name")}</th>
-                        <th className="hidden md:table-cell px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.lastScanned")}</th>
-                        <th className="w-20 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.actions")}</th>
-                    </tr>
-                    </thead>
-                    {filteredInstances.length > 0 ? <tbody className="">
+            <table className="w-full table-fixed md:table-auto">
+                <thead>
+                <tr>
+                    <th className="w-16 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.health")}</th>
+                    <th className="md:w-full px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.name")}</th>
+                    <th className="hidden md:table-cell px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.lastScanned")}</th>
+                    <th className="w-20 md:w-auto px-2 md:px-4 py-2 whitespace-nowrap">{t("scanner.instances.table.actions")}</th>
+                </tr>
+                </thead>
+                {filteredInstances.length > 0 ? <tbody className="">
 
-                    {filteredInstances.map((instance) => {
-                        return (
-                            <tr key={instance.name}
-                                className={isScanStale(instance.scan.scan_time) ? "bg-orange-50 dark:bg-orange-950" : undefined}>
-                                <td className="border px-2 md:px-4 py-2">
-                                    <div className={"flex flex-wrap items-center justify-center gap-2"}>
-                                        {isOldVersion(instance.scan.version)
-                                            ? <StatusIcon icon={<AlertTriangle className="h-4 w-4 text-yellow-400"/>}
-                                                           label={t("scanner.instances.legend.oldVersion")}/>
-                                            : <StatusIcon icon={<Check className="h-4 w-4"/>}
-                                                           label={t("scanner.instances.legend.currentVersion")}/>}
-                                        {instance.scan.is_public === false &&
-                                            <StatusIcon icon={<Lock className="h-4 w-4 text-red-700"/>}
-                                                         label={t("scanner.instances.legend.notPublic")}/>}
-                                        {isScanStale(instance.scan.scan_time) &&
-                                            <StatusIcon icon={<Clock className="h-4 w-4 text-orange-600"/>}
-                                                         label={t("scanner.instances.legend.staleScan")}/>}
-                                    </div>
-                                </td>
-                                <td className="border px-2 md:px-4 py-2 min-w-0 [overflow-wrap:anywhere]">
-                                    <a href={instance.name} target="_blank" rel="noopener noreferrer"
-                                       title={t("scanner.instances.openWebsite")}
-                                       className="text-blue-600 underline hover:text-blue-800">
-                                        {getName(instance)}
-                                    </a>
-                                    <div className="mt-1 text-xs text-muted-foreground md:hidden">
-                                        {formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}
-                                    </div>
-                                </td>
-                                <td className="hidden md:table-cell border px-4 py-2 whitespace-nowrap">
-                                    <span>{formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}</span>
-                                </td>
-                                <td className="border px-2 md:px-4 py-2 text-etherpad">
-                                    <Button variant="ghost" size="sm" className="gap-2"
-                                            onClick={() => {
-                                                setInstance(instance);
-                                                setDialogOpen(true);
-                                            }}>
-                                        <NotepadText className="h-4 w-4"/>
-                                        <span className="sr-only md:not-sr-only">{t("scanner.instances.details")}</span>
-                                    </Button>
-                                </td>
-                            </tr>
-                        );
-                    })}
-                    </tbody> : <tbody>
-                    <tr>
-                        <td className="text-center" colSpan={4}>{t("scanner.instances.empty")}</td>
-                    </tr>
-                    </tbody>}
-                </table>
-                <div className="w-full flex items-center mt-5">
-                    {filteredInstances.length == 0 && <Button className="mx-auto" onClick={() => {
-                        toast({
-                            className: 'bg-green-500',
-                            title: t("scanner.instances.scan.toast.started"),
-                            description: t("scanner.instances.scan.toast.startedDescription")
-                        })
+                {filteredInstances.map((instance) => {
+                    return (
+                        <tr key={instance.name}
+                            className={isScanStale(instance.scan.scan_time) ? "bg-orange-50 dark:bg-orange-950" : undefined}>
+                            <td className="border px-2 md:px-4 py-2">
+                                <div className={"flex flex-wrap items-center justify-center gap-2"}>
+                                    {isOldVersion(instance.scan.version)
+                                        ? <StatusIcon icon={<AlertTriangle className="h-4 w-4 text-yellow-400"/>}
+                                                       label={t("scanner.instances.legend.oldVersion")}/>
+                                        : <StatusIcon icon={<Check className="h-4 w-4"/>}
+                                                       label={t("scanner.instances.legend.currentVersion")}/>}
+                                    {instance.scan.is_public === false &&
+                                        <StatusIcon icon={<Lock className="h-4 w-4 text-red-700"/>}
+                                                     label={t("scanner.instances.legend.notPublic")}/>}
+                                    {isScanStale(instance.scan.scan_time) &&
+                                        <StatusIcon icon={<Clock className="h-4 w-4 text-orange-600"/>}
+                                                     label={t("scanner.instances.legend.staleScan")}/>}
+                                </div>
+                            </td>
+                            <td className="border px-2 md:px-4 py-2 min-w-0 [overflow-wrap:anywhere]">
+                                <a href={instance.name} target="_blank" rel="noopener noreferrer"
+                                   title={t("scanner.instances.openWebsite")}
+                                   className="text-blue-600 underline hover:text-blue-800">
+                                    {getName(instance)}
+                                </a>
+                                <div className="mt-1 text-xs text-muted-foreground md:hidden">
+                                    {formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}
+                                </div>
+                            </td>
+                            <td className="hidden md:table-cell border px-4 py-2 whitespace-nowrap">
+                                <span>{formatDate(instance.scan.scan_time, SCAN_DATE_OPTIONS)}</span>
+                            </td>
+                            <td className="border px-2 md:px-4 py-2 text-etherpad">
+                                <Button variant="ghost" size="sm" className="gap-2"
+                                        onClick={() => {
+                                            setInstance(instance);
+                                            setDialogOpen(true);
+                                        }}>
+                                    <NotepadText className="h-4 w-4"/>
+                                    <span className="sr-only md:not-sr-only">{t("scanner.instances.details")}</span>
+                                </Button>
+                            </td>
+                        </tr>
+                    );
+                })}
+                </tbody> : <tbody>
+                <tr>
+                    <td className="text-center" colSpan={4}>{t("scanner.instances.empty")}</td>
+                </tr>
+                </tbody>}
+            </table>
+            <div className="w-full flex items-center mt-5">
+                {filteredInstances.length == 0 && <Button className="mx-auto" onClick={() => {
+                    toast({
+                        className: 'bg-green-500',
+                        title: t("scanner.instances.scan.toast.started"),
+                        description: t("scanner.instances.scan.toast.startedDescription")
+                    })
 
-                        apiPost<Instance>('/scan', {
-                            params: {
-                                url: filter
+                    apiPost<Instance>('/scan', {
+                        params: {
+                            url: filter
+                        }
+                    })
+                        .then((instance) => {
+                            const resultingInstances: InstancesResponse = {
+                                ...instances,
+                                instances: [...instances?.instances!, instance]
                             }
-                        })
-                            .then((instance) => {
-                                const resultingInstances: InstancesResponse = {
-                                    ...instances,
-                                    instances: [...instances?.instances!, instance]
-                                }
-                                setInstances(resultingInstances)
-                                setInstance(instance)
-                                setDialogOpen(true)
+                            setInstances(resultingInstances)
+                            setInstance(instance)
+                            setDialogOpen(true)
 
+                        })
+                        .catch((e: ApiError<InstanceResponseError>) => {
+                            toast({
+                                className: 'bg-red-500',
+                                title: t("scanner.instances.scan.toast.error"),
+                                description: e.data?.error ?? t("scanner.error.unknown"),
                             })
-                            .catch((e: ApiError<InstanceResponseError>) => {
-                                toast({
-                                    className: 'bg-red-500',
-                                    title: t("scanner.instances.scan.toast.error"),
-                                    description: e.data?.error ?? t("scanner.error.unknown"),
-                                })
-                            })
-                    }}><PlusIcon/>{t("scanner.instances.startScan")}</Button>
-                    }
-                </div>
-                <ScrollBar orientation="vertical"/>
-            </ScrollArea>
+                        })
+                }}><PlusIcon/>{t("scanner.instances.startScan")}</Button>
+                }
+            </div>
             <Dialog open={dialogOpen} onOpenChange={() => setDialogOpen(!dialogOpen)}>
                 <DialogPortal>
                     <DialogContent style={{maxHeight: "100%", overflowY: "auto"}}>

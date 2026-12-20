@@ -3,7 +3,6 @@ import {useEffect, useState} from "react";
 import {StatsResponse} from "@/types/StatsResponse.ts";
 import {ApiVersions} from "@/pages/apiVersions.tsx";
 import {InstancesByVersion} from "@/pages/instancesByVersion.tsx";
-import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area.tsx";
 import {LoadingSpinner} from "@/components/ui/Spinner.tsx";
 import {apiGet} from "@/lib/api.ts";
 import {Trans, useTranslation} from "react-i18next";
@@ -22,7 +21,7 @@ export const Statistics = ()=>{
     if (!stats) return <LoadingSpinner/>
 
     return (
-        <ScrollArea className="flex flex-col m-5 h-[99%]">
+        <div className="m-5">
             <h1 className="text-4xl font-bold mb-5">{t("scanner.statistics.title")}</h1>
             <p>
                 <Trans
@@ -39,7 +38,6 @@ export const Statistics = ()=>{
                         <InstancesByVersion/>
                     </div>
                 </div>
-                <ScrollBar orientation="vertical"/>
-        </ScrollArea>
+        </div>
     )
 }

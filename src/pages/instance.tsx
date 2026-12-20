@@ -54,7 +54,7 @@ export const InstanceDetail = () => {
 
     if (error) {
         return (
-            <div className="flex flex-col h-full overflow-y-auto p-5">
+            <div className="p-5">
                 <h1 className="text-4xl font-bold mb-5">{t("scanner.instance.title")}</h1>
                 <Card>
                     <CardContent className="pt-6">
@@ -67,7 +67,7 @@ export const InstanceDetail = () => {
 
     if (!instance) {
         return (
-            <div className="flex flex-col h-full overflow-y-auto p-5">
+            <div className="p-5">
                 <h1 className="text-4xl font-bold mb-5">{t("scanner.instance.title")}</h1>
                 <Card>
                     <CardContent className="pt-6">
@@ -79,7 +79,7 @@ export const InstanceDetail = () => {
     }
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto p-5">
+        <div className="p-5">
             <h1 className="text-4xl font-bold mb-5">{t("scanner.instance.title")}</h1>
             <h2 className="text-2xl mb-5">{getName(instance)}</h2>
             <p className="mb-5">
