@@ -24,7 +24,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {getName, isOldVersion, isScanStale} from "@/lib/instance-utils.tsx";
+import {compareInstances, getName, isOldVersion, isScanStale} from "@/lib/instance-utils.tsx";
 import {InstanceDetails} from "@/components/instances/instance-details.tsx";
 import {Trans, useTranslation} from "react-i18next";
 import {formatDate} from "@/localization/i18n";
@@ -184,7 +184,9 @@ export const Instances = () => {
             })
         }
 
-        return filteredInstances
+        // Show the most up-to-date instances first. Sorting happens on a copy so that the data
+        // received from the API is never mutated.
+        return filteredInstances ? [...filteredInstances].sort(compareInstances) : filteredInstances
     }, [instances, filter, filteredVersion])
 
     // The current page lives in the URL (?page=N) so that the back button from a detail

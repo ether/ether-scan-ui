@@ -6,17 +6,61 @@ import i18n from "@/localization/i18n";
 const MINIMUM_VERSION = [3, 3, 0];
 
 /**
+ * Splits a version string ("3.5.4", "2.2.1") into its numeric major/minor/patch components.
+ * Components that are not numbers count as 0. Returns null when the version is missing or has no
+ * parsable component at all.
+ */
+export const parseVersion = (version?: string | null): number[] | null => {
+    if (!version) return null;
+
+    const parts = version.split(".").map((part) => parseInt(part, 10));
+    if (parts.every((part) => Number.isNaN(part))) return null;
+
+    return parts.map((part) => (Number.isNaN(part) ? 0 : part));
+};
+
+/**
  * Compares a version string (major.minor.patch) numerically against {@link MINIMUM_VERSION}.
  */
 export const isOldVersion = (version: string): boolean => {
-    const parts = version.split(".").map((part) => parseInt(part, 10));
+    const parts = parseVersion(version) ?? [];
 
     for (let i = 0; i < MINIMUM_VERSION.length; i++) {
-        const current = Number.isNaN(parts[i]) ? 0 : parts[i];
+        const current = parts[i] ?? 0;
         if (current !== MINIMUM_VERSION[i]) return current < MINIMUM_VERSION[i];
     }
 
     return false;
+};
+
+/**
+ * Orders two instances newest-first: by Etherpad version (numerically per major/minor/patch, missing
+ * or unparseable versions last), then by most recent scan time (missing last), then by name
+ * alphabetically. Pure and side-effect free so it can be reused wherever instances are listed.
+ */
+export const compareInstances = (a: Instance, b: Instance): number => {
+    const versionA = parseVersion(a.scan?.version);
+    const versionB = parseVersion(b.scan?.version);
+
+    if (versionA === null || versionB === null) {
+        // Instances without a usable version sink to the bottom of the list.
+        if (versionA !== versionB) return versionA === null ? 1 : -1;
+    } else {
+        for (let i = 0; i < Math.max(versionA.length, versionB.length); i++) {
+            // Descending: newer versions first.
+            const difference = (versionB[i] ?? 0) - (versionA[i] ?? 0);
+            if (difference !== 0) return difference;
+        }
+    }
+
+    const scanTimeA = Date.parse(a.scan?.scan_time ?? "");
+    const scanTimeB = Date.parse(b.scan?.scan_time ?? "");
+    const hasScanTimeA = !Number.isNaN(scanTimeA);
+    const hasScanTimeB = !Number.isNaN(scanTimeB);
+    if (hasScanTimeA !== hasScanTimeB) return hasScanTimeA ? -1 : 1;
+    if (hasScanTimeA && hasScanTimeB && scanTimeA !== scanTimeB) return scanTimeB - scanTimeA;
+
+    return getName(a).localeCompare(getName(b), undefined, {sensitivity: "base"});
 };
 
 // An instance whose scan_time is older than this many days is considered stale
