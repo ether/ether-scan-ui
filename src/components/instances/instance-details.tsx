@@ -1,7 +1,7 @@
 import {AlertTriangle, Lock} from "lucide-react";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {Instance} from "@/types/InstancesResponse.ts";
-import {getDbFailures, isOldVersion, renderPluginInfo} from "@/lib/instance-utils.tsx";
+import {getCertificateStatus, getDbFailures, isOldVersion, renderPluginInfo} from "@/lib/instance-utils.tsx";
 import {useTranslation} from "react-i18next";
 import {formatDate, formatNumber} from "@/localization/i18n";
 
@@ -12,6 +12,7 @@ type InstanceDetailsProps = {
 export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
     const {t} = useTranslation();
     const dbFailures = getDbFailures(instance);
+    const certificateStatus = getCertificateStatus(instance);
 
     return (
         <div className="flex flex-col gap-5">
@@ -47,6 +48,11 @@ export const InstanceDetails = ({instance}: InstanceDetailsProps) => {
                                         : <span className="text-red-700">{t("scanner.instance.details.websocketSupportedNo")}</span>}
                                 </li>
                             )}
+                            <li data-testid="certificate-status" data-status={certificateStatus}>
+                                {certificateStatus === "invalid"
+                                    ? <span className="text-red-700 font-bold">{t("scanner.instance.details.certificate.invalid")}</span>
+                                    : t(`scanner.instance.details.certificate.${certificateStatus}`)}
+                            </li>
                             <li>{t("scanner.instance.details.dbFailures", {count: dbFailures, formattedCount: formatNumber(dbFailures)})}</li>
                         </ul>
                     </CardContent>

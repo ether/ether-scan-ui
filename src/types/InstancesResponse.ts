@@ -18,6 +18,8 @@ type ScanResult = {
     plugin_data: PluginData[],
     mean_connects: number | null,
     websocket_available: boolean | null,
+    /** Whether the TLS certificate was valid; null when the scanner could not tell. Missing on older scans. */
+    certificate_valid?: boolean | null,
     db_reads_failed: number,
     db_writes_failed: number,
 }
