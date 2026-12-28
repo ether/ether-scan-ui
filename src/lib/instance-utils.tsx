@@ -133,6 +133,22 @@ export const getName = (instance: Instance): string => {
 };
 
 
+export type CertificateStatus = "valid" | "invalid" | "unknown" | "notApplicable";
+
+/**
+ * Certificate state of an instance: HTTP-only instances have no certificate ("notApplicable"),
+ * otherwise the scanner's `certificate_valid` decides, with null/missing meaning "unknown".
+ */
+export const getCertificateStatus = (instance: Instance): CertificateStatus => {
+    if (!/^https:\/\//i.test(instance.name)) return "notApplicable";
+
+    const valid = instance.scan.certificate_valid;
+    if (valid === true) return "valid";
+    if (valid === false) return "invalid";
+
+    return "unknown";
+};
+
 export const getDbFailures = (instance: Instance) => {
     return (instance.scan.db_reads_failed || 0) + (instance.scan.db_writes_failed || 0);
 };

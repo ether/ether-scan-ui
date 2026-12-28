@@ -1,7 +1,7 @@
 import {MouseEvent, ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Instance, InstancesResponse} from "@/types/InstancesResponse.ts";
-import {AlertTriangle, Check, Clock, ExternalLink, Lock, NotepadText, PlusIcon} from 'lucide-react'
+import {AlertTriangle, Check, Clock, ExternalLink, Lock, NotepadText, PlusIcon, ShieldAlert} from 'lucide-react'
 import {Link, useLocation, useSearchParams} from "react-router";
 
 import {
@@ -24,7 +24,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {compareInstances, getName, isOldVersion, isScanStale} from "@/lib/instance-utils.tsx";
+import {compareInstances, getCertificateStatus, getName, isOldVersion, isScanStale} from "@/lib/instance-utils.tsx";
 import {InstanceDetails} from "@/components/instances/instance-details.tsx";
 import {Trans, useTranslation} from "react-i18next";
 import {formatDate} from "@/localization/i18n";
@@ -317,6 +317,10 @@ export const Instances = () => {
                     <Clock className="h-4 w-4 text-orange-600" aria-hidden="true"/>
                     {t("scanner.instances.legend.staleScan")}
                 </span>
+                <span className="inline-flex items-center gap-1">
+                    <ShieldAlert className="h-4 w-4 text-red-700" aria-hidden="true"/>
+                    {t("scanner.instances.legend.invalidCertificate")}
+                </span>
             </div>
             {totalInstances > 0 && (
                 <p className="mb-3 text-sm text-muted-foreground">
@@ -355,6 +359,9 @@ export const Instances = () => {
                                     {isScanStale(instance.scan.scan_time) &&
                                         <StatusIcon icon={<Clock className="h-4 w-4 text-orange-600"/>}
                                                      label={t("scanner.instances.legend.staleScan")}/>}
+                                    {getCertificateStatus(instance) === "invalid" &&
+                                        <StatusIcon icon={<ShieldAlert className="h-4 w-4 text-red-700"/>}
+                                                     label={t("scanner.instances.legend.invalidCertificate")}/>}
                                 </div>
                             </td>
                             <td className="border px-2 md:px-4 py-2 min-w-0 [overflow-wrap:anywhere]">
